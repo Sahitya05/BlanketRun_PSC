@@ -6,23 +6,42 @@ Smart winter donation, inventory and volunteer-delivery coordination platform, b
 NGO admins, donation-centre managers, shelter managers and volunteers share one platform: stock is registered, shelter requests are matched
 with a transparent scoring algorithm, volunteers claim pickups with **atomic, double-claim-safe reservations**, and deliveries are tracked end to end.
 
-## Status of this package (Phases 1-4 of 12)
+## Project Status
 
-| Part | State |
+BlanketRun has progressed through the backend, frontend, security,
+notification and AWS-readiness implementation phases.
+
+| Component | Status |
 |---|---|
-| Backend: business logic, matching engine, concurrency-safe reservations, idempotency, audit log, expiry | **Done and tested** |
-| Backend: Cognito JWT authentication, role-based access, 49-endpoint REST API, Lambda handler, local API server | **Done and tested** |
-| Local demo database + seed data (3 centres, 5 shelters, 10 volunteers, 36 donations, 10 requests, 10 deliveries) | **Done** |
-| Documentation: architecture, API, database schema, testing | **Done** (see `docs/`) |
-| Frontend (React + TypeScript + Vite + Tailwind) | **Not started** - `frontend/` is an empty placeholder (Phase 5) |
-| Infrastructure as code (AWS SAM template), `AWS_DEPLOYMENT.md` | **Not started** - `infra/` is an empty placeholder (Phase 10) |
-| Notifications, S3 image uploads, impact reports | Not started (Phases 7 and 10) |
+| Python backend and REST API | Implemented |
+| Authentication and role-based access | Implemented |
+| Donation inventory and shelter requests | Implemented |
+| Matching and reservation system | Implemented |
+| Volunteer delivery tracking | Implemented |
+| React + TypeScript frontend | Implemented |
+| In-app notifications | Implemented |
+| Secure donation image uploads | Implemented |
+| AWS SAM infrastructure template | Prepared |
+| AWS backend deployment | Pending |
 
-**Nothing has been deployed to AWS, and no AWS account or credentials are needed to run anything in this package.**
-Verified results: **344 automated tests passed, 97% coverage** (`docs/test-results/SUMMARY.md`).
-The DynamoDB code is tested against the `moto` mock, not against real AWS.
+### Testing
 
----
+Latest local verification:
+- Backend: 362 tests passed.
+- Frontend: 22 tests passed.
+- Frontend lint and production build: passed.
+- Frontend dependency audit: 0 reported vulnerabilities.
+
+DynamoDB integration tests use the Moto mock environment.
+The production AWS backend has not yet been deployed.
+
+### Frontend Deployment
+
+The frontend is deployed through AWS Amplify.
+
+**Live URL:** https://blanketrun-psc.amplify.app
+
+Direct access to client-side routes is currently being verified.
 
 ## Windows setup (Windows 10 / 11, PowerShell)
 
@@ -119,24 +138,13 @@ Settings are plain environment variables (PowerShell: `$env:NAME = "value"`). Ke
 `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `CORS_ALLOWED_ORIGINS`. **The app refuses to start with `APP_ENV=production` and `DEMO_MODE=true`.**
 No secrets are stored anywhere in this project; do not commit a real `.env`.
 
-## Project layout
-```
-backend/
-  src/
-    models/         enums + record dataclasses
-    repositories/   Store interface; MemoryStore (local) and DynamoStore (AWS); table schema
-    services/       all business logic (no AWS imports): inventory, requests, matching, reservations, deliveries, analytics ...
-    auth/           JWT verification (Cognito + dev demo), Cognito wrapper, role names
-    api/            HTTP dispatcher, routes, validation framework
-    handlers/api.py AWS Lambda entry point
-    local_server.py local development server
-    seed.py         fictional demo data
-  scripts/          seed_local.py, run_local_api.py
-  tests/            unit/, integration/, api/   (344 tests)
-docs/               ARCHITECTURE.md, API_DOCUMENTATION.md, DATABASE_SCHEMA.md, TESTING.md, test-results/
-frontend/           placeholder (Phase 5)      infra/  placeholder (Phase 10)      scripts/  placeholder
-```
-Start reading at `docs/ARCHITECTURE.md`, then `docs/API_DOCUMENTATION.md`.
+## Project Structure
+
+- `backend/` – Python backend, API, authentication, repositories and tests.
+- `frontend/` – React, TypeScript, Vite and Tailwind application.
+- `infra/` – AWS SAM infrastructure template.
+- `docs/` – Architecture, API, database and testing documentation.
+- `scripts/` – Development and utility scripts.
 
 ## Key design points
 - **No overselling:** a claim is one all-or-nothing transaction (donation stock, request need, reservation, delivery, idempotency marker, audit log) with
