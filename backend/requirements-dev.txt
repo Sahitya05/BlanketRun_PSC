@@ -1,0 +1,4 @@
+-r requirements.txt
+moto[dynamodb,s3,sns]==5.0.27
+pytest==8.3.4
+pytest-cov==6.0.0

@@ -1,0 +1,28 @@
+# Virtual environments and build caches
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Tests, local dev scripts, and dev-only tooling config
+tests/
+scripts/
+pytest.ini
+requirements-dev.txt
+README.md
+
+# Local dev databases, uploads, secrets, and environment files
+.local-db.json
+.local-db.json.*
+.local-uploads/
+.env
+.env.*
+*.log
+*.pem
+*.key
