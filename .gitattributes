@@ -1,4 +1,0 @@
-# Normalise line endings so the project behaves the same on Windows and Linux
-* text=auto eol=lf
-*.zip binary
-*.png binary
