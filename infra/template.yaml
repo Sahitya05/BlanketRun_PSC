@@ -11,7 +11,7 @@ Parameters:
     AllowedValues: [dev, staging, prod]
   CorsAllowedOrigins:
     Type: String
-    Default: https://app.blanketrun.example
+    Default: http://localhost:5173
     Description: Comma-separated allowed frontend origins for API CORS headers
   RequireRequestApproval:
     Type: String
@@ -108,7 +108,7 @@ Resources:
       TableName: !Sub blanketrun-${EnvironmentName}-users
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
-        PointInTimeRecoveryEnabled: true
+        PointInTimeRecoveryEnabled: false
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -133,7 +133,7 @@ Resources:
       TableName: !Sub blanketrun-${EnvironmentName}-centres
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
-        PointInTimeRecoveryEnabled: true
+        PointInTimeRecoveryEnabled: false
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -149,7 +149,7 @@ Resources:
       TableName: !Sub blanketrun-${EnvironmentName}-shelters
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
-        PointInTimeRecoveryEnabled: true
+        PointInTimeRecoveryEnabled: false
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -165,7 +165,7 @@ Resources:
       TableName: !Sub blanketrun-${EnvironmentName}-donations
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
-        PointInTimeRecoveryEnabled: true
+        PointInTimeRecoveryEnabled: false
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -194,7 +194,7 @@ Resources:
       TableName: !Sub blanketrun-${EnvironmentName}-requests
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
-        PointInTimeRecoveryEnabled: true
+        PointInTimeRecoveryEnabled: false
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -223,7 +223,7 @@ Resources:
       TableName: !Sub blanketrun-${EnvironmentName}-reservations
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
-        PointInTimeRecoveryEnabled: true
+        PointInTimeRecoveryEnabled: false
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -264,7 +264,7 @@ Resources:
       TableName: !Sub blanketrun-${EnvironmentName}-deliveries
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
-        PointInTimeRecoveryEnabled: true
+        PointInTimeRecoveryEnabled: false
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -313,7 +313,7 @@ Resources:
       TableName: !Sub blanketrun-${EnvironmentName}-notifications
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
-        PointInTimeRecoveryEnabled: true
+        PointInTimeRecoveryEnabled: false
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -342,7 +342,7 @@ Resources:
       TableName: !Sub blanketrun-${EnvironmentName}-audit_logs
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
-        PointInTimeRecoveryEnabled: true
+        PointInTimeRecoveryEnabled: false
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -388,7 +388,7 @@ Resources:
       TableName: !Sub blanketrun-${EnvironmentName}-images
       BillingMode: PAY_PER_REQUEST
       PointInTimeRecoverySpecification:
-        PointInTimeRecoveryEnabled: true
+        PointInTimeRecoveryEnabled: false
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S

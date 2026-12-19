@@ -1,0 +1,15 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "blanketrun-dev"
+resolve_s3 = true
+s3_prefix = "blanketrun-dev"
+region = "ap-south-1"
+profile = "blanket-dev"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "EnvironmentName=\"dev\" CorsAllowedOrigins=\"http://localhost:5173\" RequireRequestApproval=\"false\" ReservationTtlMinutes=\"60\" SelfRegistration=\"true\" NotificationProvider=\"local\" SesSenderEmail=\"\""
+image_repositories = []
+
+[default.global.parameters]
+region = "ap-south-1"
