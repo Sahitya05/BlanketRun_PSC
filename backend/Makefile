@@ -1,10 +1,6 @@
-
 .PHONY: build-BlanketRunApiFunction
-
 build-BlanketRunApiFunction:
-	mkdir -p "$(ARTIFACTS_DIR)/src"
-	cp -R src/. "$(ARTIFACTS_DIR)/src/"
-	cp lambda-requirements.txt "$(ARTIFACTS_DIR)/requirements.txt"
-	python3 -m pip install --no-cache-dir --no-compile -r lambda-requirements.txt -t "$(ARTIFACTS_DIR)"
-	find "$(ARTIFACTS_DIR)" -type d -name '__pycache__' -exec rm -rf {} +
-	find "$(ARTIFACTS_DIR)" -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
+	powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path '$(ARTIFACTS_DIR)/src' | Out-Null"
+	powershell -NoProfile -Command "Copy-Item -Path 'src/*' -Destination '$(ARTIFACTS_DIR)/src/' -Recurse -Force"
+	powershell -NoProfile -Command "Copy-Item -Path 'lambda-requirements.txt' -Destination '$(ARTIFACTS_DIR)/requirements.txt' -Force"
+	python -m pip install --no-cache-dir --no-compile --platform manylinux2014_x86_64 --python-version 3.12 --implementation cp --abi cp312 --only-binary=:all: -r lambda-requirements.txt -t "$(ARTIFACTS_DIR)"

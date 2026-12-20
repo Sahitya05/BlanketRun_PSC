@@ -140,13 +140,34 @@ async function attemptTokenRefresh(): Promise<string | null> {
   return refreshPromise;
 }
 
+
 apiClient.interceptors.request.use((config) => {
+  const url = config.url || "";
+
+  const isPublicAuthCall =
+  url.endsWith('/auth/login') ||
+  url.endsWith('/auth/register') ||
+  url.endsWith('/auth/confirm') ||
+  url.endsWith('/auth/resend-confirmation') ||
+  url.endsWith('/auth/forgot-password') ||
+  url.endsWith('/auth/reset-password') ||
+  url.endsWith('/auth/refresh') ||
+  url.endsWith('/auth/demo-login');
+
+  if (isPublicAuthCall) {
+    delete config.headers.Authorization;
+    return config;
+  }
+
   const token = tokenStorage.getAccessToken();
+
   if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
   return config;
 });
+
 
 apiClient.interceptors.response.use(
   (response) => response,

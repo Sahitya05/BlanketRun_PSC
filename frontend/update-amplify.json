@@ -1,0 +1,1 @@
+{"appId":"d2kfx9i15dczk7","customRules":[{"status":"200","target":"/index.html","source":"\u003c/^[^.]+$|\\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|ttf|map|json)$)([^.]+$)/\u003e"}]}

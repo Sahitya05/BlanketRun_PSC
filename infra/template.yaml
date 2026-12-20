@@ -486,6 +486,10 @@ Resources:
     Type: AWS::Serverless::Api
     Properties:
       StageName: !Ref EnvironmentName
+      Cors:
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS,PATCH'"
+        AllowHeaders: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key,X-Amz-Security-Token'"
+        AllowOrigin: "'https://main.d2kfx9i15dczk7.amplifyapp.com'"
       MethodSettings:
         - ResourcePath: /*
           HttpMethod: '*'

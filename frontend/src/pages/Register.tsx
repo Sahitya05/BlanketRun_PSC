@@ -1,4 +1,6 @@
+
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useAuth } from "../context/AuthContext";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
@@ -62,6 +64,7 @@ const roles: {
 
 export function Register() {
   const navigate = useNavigate();
+  const { registerAccount } = useAuth();
   const [error, setError] = useState("");
 
   const form = useForm<Form>({
@@ -78,49 +81,22 @@ export function Register() {
 
   const selected = form.watch("role");
 
-  async function onSubmit(values: Form) {
-    setError("");
+ async function onSubmit(values: Form) {
+  setError("");
 
-    try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/auth/register`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            name: values.name,
-            email: values.email,
-            password: values.password,
-          }),
-        }
-      );
+  try {
+    await registerAccount({
+      name: values.name,
+      email: values.email,
+      password: values.password,
+    });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message ||
-            data.detail ||
-            `Registration failed (${response.status})`
-        );
-      }
-
-      navigate(
-        `/confirm-email?email=${encodeURIComponent(values.email)}`
-      );
-    } catch (err) {
-      const apiError = normalizeApiError(err);
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : apiError.message || "Registration failed. Please try again."
-      );
-    }
+    navigate("/onboarding", { replace: true });
+  } catch (err) {
+    const apiError = normalizeApiError(err);
+    setError(apiError.message || "Registration failed. Please try again.");
   }
-
+}
   return (
     <div>
       <PublicNav />

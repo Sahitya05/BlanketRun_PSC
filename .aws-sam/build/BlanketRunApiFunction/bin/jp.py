@@ -1,4 +1,4 @@
-#!C:\PythonAlias\python3.exe
+#!C:\Program Files\Python312\python.exe
 
 import sys
 import json
