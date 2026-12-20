@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -35,12 +36,19 @@ export function RegisterPage() {
 
   const onSubmit = async (values: RegisterFormValues) => {
     setServerError(null);
+
     try {
-      const msg = await registerAccount(values);
-      toast.success('Registration submitted', msg);
-      navigate(`/confirm-email?email=${encodeURIComponent(values.email)}`);
+      await registerAccount(values);
+
+      toast.success(
+        'Account created successfully',
+        'You are now signed in to BlanketRun.',
+      );
+
+      navigate('/onboarding', { replace: true });
     } catch (err) {
       const apiErr = normalizeApiError(err);
+
       setServerError(
         apiErr.status === 404
           ? 'Self-registration requires Cognito mode on the backend. In local demo mode, use Demo Sign-In on the login page.'
@@ -66,6 +74,7 @@ export function RegisterPage() {
             <UserPlus className="h-5 w-5 text-warm-500" />
             <h1 className="text-xl font-bold">Create Volunteer Account</h1>
           </div>
+
           <p className="mt-1 text-xs text-slate-500">
             New accounts start as Volunteers. An NGO Admin assigns manager roles in User Management.
           </p>
@@ -85,8 +94,16 @@ export function RegisterPage() {
               <label htmlFor="name" className="block text-sm font-medium text-winter-900">
                 Full name
               </label>
-              <input id="name" type="text" className="input-field mt-1" placeholder="Aarav Sharma" {...register('name')} />
-              {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
+              <input
+                id="name"
+                type="text"
+                className="input-field mt-1"
+                placeholder="Aarav Sharma"
+                {...register('name')}
+              />
+              {errors.name && (
+                <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>
+              )}
             </div>
 
             <div>
@@ -100,7 +117,9 @@ export function RegisterPage() {
                 placeholder="aarav@example.org"
                 {...register('email')}
               />
-              {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}
+              {errors.email && (
+                <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
+              )}
             </div>
 
             <div>
@@ -114,10 +133,16 @@ export function RegisterPage() {
                 placeholder="8 to 128 characters"
                 {...register('password')}
               />
-              {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>}
+              {errors.password && (
+                <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>
+              )}
             </div>
 
-            <button type="submit" disabled={isSubmitting} className="btn-accent w-full py-2.5">
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="btn-accent w-full py-2.5"
+            >
               {isSubmitting ? 'Creating account...' : 'Register'}
             </button>
           </form>
@@ -125,9 +150,6 @@ export function RegisterPage() {
           <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-600">
             <Link to="/login" className="font-semibold text-winter-700 hover:underline">
               Back to Sign in
-            </Link>
-            <Link to="/confirm-email" className="font-medium text-slate-500 hover:underline">
-              Already have a code?
             </Link>
           </div>
         </div>

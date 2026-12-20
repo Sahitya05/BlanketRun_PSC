@@ -1,30 +1,28 @@
-import axios from "axios";
+import {
+  apiClient,
+  tokenStorage,
+  normalizeApiError,
+  ApiError,
+  setOnUnauthorizedHandler,
+} from "../api/client";
 
-const ACCESS = "blanketrun.access";
-const REFRESH = "blanketrun.refresh";
+export {
+  tokenStorage,
+  normalizeApiError,
+  ApiError,
+  setOnUnauthorizedHandler,
+};
 
-export const api = axios.create({
-  baseURL: "/api/v1",
-});
+export const api = apiClient;
 
-export function getAccessToken() {
-  return localStorage.getItem(ACCESS);
+export function getAccessToken(): string | null {
+  return tokenStorage.getAccessToken();
 }
 
-export function setTokens(access: string, refresh: string) {
-  localStorage.setItem(ACCESS, access);
-  localStorage.setItem(REFRESH, refresh);
+export function setTokens(access: string, refresh: string): void {
+  tokenStorage.setTokens(access, refresh);
 }
 
-export function clearTokens() {
-  localStorage.removeItem(ACCESS);
-  localStorage.removeItem(REFRESH);
+export function clearTokens(): void {
+  tokenStorage.clear();
 }
-
-api.interceptors.request.use((config) => {
-  const token = getAccessToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});

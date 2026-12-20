@@ -64,11 +64,26 @@ Globals:
     Architectures:
     - x86_64
 Resources:
+  BlanketRunPreSignupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName:
+        Fn::Sub: blanketrun-${EnvironmentName}-pre-signup
+      Runtime: python3.12
+      Handler: index.handler
+      InlineCode: "def handler(event, context):\n    event[\"response\"][\"autoConfirmUser\"\
+        ] = True\n    event[\"response\"][\"autoVerifyEmail\"] = True\n    return\
+        \ event\n"
   BlanketRunUserPool:
     Type: AWS::Cognito::UserPool
     Properties:
       UserPoolName:
         Fn::Sub: blanketrun-${EnvironmentName}-users
+      LambdaConfig:
+        PreSignUp:
+          Fn::GetAtt:
+          - BlanketRunPreSignupFunction
+          - Arn
       UsernameAttributes:
       - email
       AutoVerifiedAttributes:
@@ -91,6 +106,19 @@ Resources:
         RecoveryMechanisms:
         - Name: verified_email
           Priority: 1
+  BlanketRunPreSignupPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Fn::GetAtt:
+        - BlanketRunPreSignupFunction
+        - Arn
+      Principal: cognito-idp.amazonaws.com
+      SourceArn:
+        Fn::GetAtt:
+        - BlanketRunUserPool
+        - Arn
   BlanketRunAppClient:
     Type: AWS::Cognito::UserPoolClient
     Properties:

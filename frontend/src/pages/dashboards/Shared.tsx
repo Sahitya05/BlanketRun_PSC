@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   useMutation,
@@ -7,74 +8,31 @@ import {
 
 import { EmptyState, StatCard } from "../../components/EmptyState";
 import { api } from "../../lib/api";
-import { useAuth } from "../../lib/auth";
+import { useAuth } from "../../context/AuthContext";
 import type { AnalyticsOverview } from "../../lib/types";
 
-
-type Profile = {
-  role: string;
-  onboarding_complete: boolean;
-  organisation_id?: string | null;
-  organisation_type?: string | null;
-  organisation_name?: string | null;
-  address?: string | null;
-  contact?: string | null;
-  operating_hours?: string | null;
-  capacity?: number | null;
-  location?: string | null;
-  availability?: string | null;
-  preferred_delivery_area?: string | null;
-  transport?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-};
-
 type ProfileForm = {
-  organisation_name: string;
-  address: string;
-  contact: string;
-  operating_hours: string;
-  capacity: string;
-  location: string;
-  availability: string;
-  preferred_delivery_area: string;
-  transport: string;
+  name: string;
 };
-
-const emptyForm: ProfileForm = {
-  organisation_name: "",
-  address: "",
-  contact: "",
-  operating_hours: "",
-  capacity: "",
-  location: "",
-  availability: "",
-  preferred_delivery_area: "",
-  transport: "",
-};
-
 
 function Field({
   label,
   value,
   onChange,
   placeholder,
-  type = "text",
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  type?: string;
 }) {
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-medium text-navy">
         {label}
       </span>
-
       <input
-        type={type}
+        type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -83,7 +41,6 @@ function Field({
     </label>
   );
 }
-
 
 export function Overview({
   title,
@@ -129,7 +86,6 @@ export function Overview({
   );
 }
 
-
 export function Placeholder({
   title,
   body,
@@ -148,105 +104,66 @@ export function Placeholder({
   );
 }
 
-
 // ==========================================
-// PROFESSIONAL PROFILE AND SETTINGS PAGE
+// PROFILE AND SETTINGS PAGE
 // ==========================================
 
 export function ProfileSettings() {
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const queryClient = useQueryClient();
 
-  const [form, setForm] = useState<ProfileForm>(emptyForm);
+  const [form, setForm] = useState<ProfileForm>({
+    name: user?.name ?? "",
+  });
+
   const [editing, setEditing] = useState(false);
   const [success, setSuccess] = useState("");
 
-  const {
-    data,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["profile"],
-    queryFn: async () =>
-      (await api.get<Profile>("/profiles/me")).data,
-  });
-
   useEffect(() => {
-    if (data) {
-      setForm({
-        organisation_name: data.organisation_name ?? "",
-        address: data.address ?? "",
-        contact: data.contact ?? "",
-        operating_hours: data.operating_hours ?? "",
-        capacity: data.capacity?.toString() ?? "",
-        location: data.location ?? "",
-        availability: data.availability ?? "",
-        preferred_delivery_area: data.preferred_delivery_area ?? "",
-        transport: data.transport ?? "",
-      });
+    if (user) {
+      setForm({ name: user.name ?? "" });
     }
-  }, [data]);
+  }, [user]);
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const payload = {
-        organisation_name: form.organisation_name || null,
-        address: form.address || null,
-        contact: form.contact || null,
-        operating_hours: form.operating_hours || null,
-        capacity: form.capacity ? Number(form.capacity) : null,
-        location: form.location || null,
-        availability: form.availability || null,
-        preferred_delivery_area:
-          form.preferred_delivery_area || null,
-        transport: form.transport || null,
-      };
+      const name = form.name.trim();
 
-      return (await api.put<Profile>("/profiles/me", payload)).data;
+      if (!name) {
+        throw new Error("Name cannot be empty.");
+      }
+
+      return (
+        await api.put("/me", { name })
+      ).data;
     },
 
-    onSuccess: (updatedProfile) => {
-      queryClient.setQueryData(["profile"], updatedProfile);
-      setEditing(false);
-      setSuccess("Your profile has been updated successfully!");
+    onSuccess: async () => {
+      await refreshProfile();
+      await queryClient.invalidateQueries({ queryKey: ["profile"] });
 
-      setTimeout(() => setSuccess(""), 4000);
+      setEditing(false);
+      setSuccess("Your account name has been updated successfully!");
+
+      window.setTimeout(() => setSuccess(""), 4000);
     },
   });
 
-  const updateField = (
-    field: keyof ProfileForm,
-    value: string
-  ) => {
-    setForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  };
-
-  const isVolunteer = user?.role === "volunteer";
-
   const roleName =
-    user?.role === "ngo_admin"
-      ? "NGO Administrator"
-      : user?.role === "centre_manager"
+  user?.role === "NGO_ADMIN"
+    ? "NGO Administrator"
+    : user?.role === "CENTRE_MANAGER"
       ? "Donation Centre Manager"
-      : user?.role === "shelter_manager"
-      ? "Shelter Manager"
-      : "Volunteer";
+      : user?.role === "SHELTER_MANAGER"
+        ? "Shelter Manager"
+        : user?.role === "VOLUNTEER"
+          ? "Volunteer"
+          : "User";
 
-  if (isLoading) {
+  if (!user) {
     return (
       <div className="rounded-2xl bg-white p-8 shadow-sm">
-        Loading your profile...
-      </div>
-    );
-  }
-
-  if (isError || !data) {
-    return (
-      <div className="rounded-2xl bg-white p-8 text-red-600 shadow-sm">
-        Unable to load your profile. Please refresh the page.
+        Please log in to view your profile.
       </div>
     );
   }
@@ -266,30 +183,28 @@ export function ProfileSettings() {
         </h1>
 
         <p className="mt-2 text-navy/60">
-          Manage your account and organisation information.
+          Manage your account information and settings.
         </p>
       </div>
-
 
       {/* ACCOUNT INFORMATION */}
 
       <div className="card mb-6 p-6">
-
         <div className="flex flex-wrap items-center justify-between gap-4">
 
           <div className="flex items-center gap-4">
 
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-sky text-xl font-semibold text-navy">
-              {user?.full_name?.charAt(0).toUpperCase() ?? "U"}
+              {user.name?.charAt(0).toUpperCase() ?? "U"}
             </div>
 
             <div>
               <h2 className="text-lg font-semibold text-navy">
-                {user?.full_name}
+                {user.name}
               </h2>
 
               <p className="text-sm text-navy/60">
-                {user?.email}
+                {user.email}
               </p>
 
               <span className="mt-1 inline-block rounded-full bg-sky px-3 py-1 text-xs text-navy">
@@ -300,16 +215,19 @@ export function ProfileSettings() {
           </div>
 
           <button
-            onClick={() => setEditing(!editing)}
+            type="button"
+            onClick={() => {
+              setForm({ name: user.name ?? "" });
+              setEditing(!editing);
+              mutation.reset();
+            }}
             className="rounded-xl bg-navy px-5 py-3 text-sm font-medium text-white transition hover:bg-forest"
           >
             {editing ? "Cancel Editing" : "Edit Profile"}
           </button>
 
         </div>
-
       </div>
-
 
       {/* SUCCESS MESSAGE */}
 
@@ -319,15 +237,15 @@ export function ProfileSettings() {
         </div>
       )}
 
-
       {/* ERROR MESSAGE */}
 
       {mutation.isError && (
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          Unable to save your profile. Please check your information and try again.
+          {mutation.error instanceof Error
+            ? mutation.error.message
+            : "Unable to update your profile. Please try again."}
         </div>
       )}
-
 
       {/* PROFILE FORM */}
 
@@ -335,105 +253,66 @@ export function ProfileSettings() {
 
         <div className="mb-6">
           <h2 className="font-serif text-2xl text-navy">
-            {isVolunteer
-              ? "Volunteer Information"
-              : "Organisation Information"}
+            Personal Information
           </h2>
 
           <p className="mt-2 text-sm text-navy/60">
-            Keep your information accurate and up to date.
+            Update your account name.
           </p>
         </div>
 
-
         <div className="grid gap-6 md:grid-cols-2">
 
-          {!isVolunteer && (
-            <Field
-              label="Organisation Name"
-              value={form.organisation_name}
-              onChange={(v) =>
-                updateField("organisation_name", v)
-              }
-              placeholder="Enter organisation name"
-            />
-          )}
-
           <Field
-            label={isVolunteer ? "Location" : "Organisation Address"}
-            value={isVolunteer ? form.location : form.address}
-            onChange={(v) =>
-              updateField(
-                isVolunteer ? "location" : "address",
-                v
-              )
+            label="Full Name"
+            value={form.name}
+            onChange={(value) =>
+              setForm({ name: value })
             }
-            placeholder="Enter address or location"
+            placeholder="Enter your full name"
           />
 
-          <Field
-            label="Contact Number"
-            value={form.contact}
-            onChange={(v) => updateField("contact", v)}
-            placeholder="Enter contact number"
-          />
+          <div className="block">
+            <span className="mb-2 block text-sm font-medium text-navy">
+              Email Address
+            </span>
 
-          {!isVolunteer && (
-            <Field
-              label="Operating Hours"
-              value={form.operating_hours}
-              onChange={(v) =>
-                updateField("operating_hours", v)
-              }
-              placeholder="Example: 9 AM - 6 PM"
+            <input
+              type="email"
+              value={user.email}
+              disabled
+              className="w-full rounded-xl border border-sand bg-cream px-4 py-3 text-sm text-navy/60"
             />
-          )}
 
-          {user?.role === "shelter_manager" && (
-            <Field
-              label="Shelter Capacity"
-              value={form.capacity}
-              onChange={(v) =>
-                updateField("capacity", v)
-              }
-              placeholder="Enter capacity"
-              type="number"
+            <p className="mt-1 text-xs text-navy/50">
+              Your registered email cannot be changed here.
+            </p>
+          </div>
+
+          <div className="block">
+            <span className="mb-2 block text-sm font-medium text-navy">
+              Account Role
+            </span>
+
+            <input
+              type="text"
+              value={roleName}
+              disabled
+              className="w-full rounded-xl border border-sand bg-cream px-4 py-3 text-sm text-navy/60"
             />
-          )}
+          </div>
 
-          {isVolunteer && (
-            <>
-              <Field
-                label="Availability"
-                value={form.availability}
-                onChange={(v) =>
-                  updateField("availability", v)
-                }
-                placeholder="Example: Weekends"
-              />
+          <div className="block">
+            <span className="mb-2 block text-sm font-medium text-navy">
+              Account Status
+            </span>
 
-              <Field
-                label="Preferred Delivery Area"
-                value={form.preferred_delivery_area}
-                onChange={(v) =>
-                  updateField("preferred_delivery_area", v)
-                }
-                placeholder="Enter preferred area"
-              />
-
-              <Field
-                label="Transportation"
-                value={form.transport}
-                onChange={(v) =>
-                  updateField("transport", v)
-                }
-                placeholder="Example: Two-wheeler"
-              />
-            </>
-          )}
+            <div className="w-full rounded-xl border border-sand bg-green-50 px-4 py-3 text-sm text-forest">
+              Active account
+            </div>
+          </div>
 
         </div>
-
 
         {/* SAVE BUTTON */}
 
@@ -441,33 +320,20 @@ export function ProfileSettings() {
           <div className="mt-8 flex flex-wrap gap-3 border-t border-sand pt-6">
 
             <button
+              type="button"
               onClick={() => mutation.mutate()}
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || !form.name.trim()}
               className="rounded-xl bg-orange px-7 py-3 font-medium text-white transition hover:opacity-90 disabled:opacity-50"
             >
-              {mutation.isPending
-                ? "Saving..."
-                : "Save Changes"}
+              {mutation.isPending ? "Saving..." : "Save Changes"}
             </button>
 
             <button
+              type="button"
               onClick={() => {
-                if (data) {
-                  setForm({
-                    organisation_name: data.organisation_name ?? "",
-                    address: data.address ?? "",
-                    contact: data.contact ?? "",
-                    operating_hours: data.operating_hours ?? "",
-                    capacity: data.capacity?.toString() ?? "",
-                    location: data.location ?? "",
-                    availability: data.availability ?? "",
-                    preferred_delivery_area:
-                      data.preferred_delivery_area ?? "",
-                    transport: data.transport ?? "",
-                  });
-                }
-
+                setForm({ name: user.name ?? "" });
                 setEditing(false);
+                mutation.reset();
               }}
               className="rounded-xl border border-sand px-7 py-3 text-navy hover:bg-cream"
             >
@@ -479,7 +345,6 @@ export function ProfileSettings() {
 
       </div>
 
-
       {/* ACCOUNT SETTINGS */}
 
       <div className="card mt-6 p-6 md:p-8">
@@ -490,7 +355,7 @@ export function ProfileSettings() {
 
         <div className="mt-5 divide-y divide-sand">
 
-          <div className="flex items-center justify-between py-4">
+          <div className="flex items-center justify-between gap-4 py-4">
             <div>
               <p className="font-medium text-navy">
                 Account Role
@@ -506,37 +371,37 @@ export function ProfileSettings() {
             </span>
           </div>
 
-          <div className="flex items-center justify-between py-4">
+          <div className="flex items-center justify-between gap-4 py-4">
+  <div>
+    <p className="font-medium text-navy">
+      Account Status
+    </p>
+
+    <p className="mt-1 text-sm text-navy/60">
+      Your current account status
+    </p>
+  </div>
+
+  <span className="rounded-full bg-green-50 px-3 py-2 text-xs text-forest">
+    {user.active ? "Active" : "Inactive"}
+  </span>
+</div>
+
+          <div className="flex items-center justify-between gap-4 py-4">
             <div>
               <p className="font-medium text-navy">
-                Profile Status
+                Account Created
               </p>
 
               <p className="mt-1 text-sm text-navy/60">
-                Your onboarding completion status
-              </p>
-            </div>
-
-            <span className="rounded-full bg-green-50 px-3 py-2 text-xs text-forest">
-              {data.onboarding_complete
-                ? "Completed"
-                : "Incomplete"}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between py-4">
-            <div>
-              <p className="font-medium text-navy">
-                Organisation ID
-              </p>
-
-              <p className="mt-1 text-sm text-navy/60">
-                Your registered organisation reference
+                Registration date
               </p>
             </div>
 
             <span className="text-sm text-navy/70">
-              {data.organisation_id ? "Registered" : "Not available"}
+              {user.created_at
+                ? new Date(user.created_at).toLocaleDateString()
+                : "Not available"}
             </span>
           </div>
 

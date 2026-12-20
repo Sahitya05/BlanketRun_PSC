@@ -1,4 +1,4 @@
-#!/var/lang/bin/python3
+#!C:\PythonAlias\python3.exe
 
 import sys
 import json

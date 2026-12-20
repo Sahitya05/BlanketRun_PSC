@@ -53,14 +53,33 @@ Resources:
   # ------------------------------------------------------------------
   # 1. Amazon Cognito (User Pool + Public App Client without Secret)
   # ------------------------------------------------------------------
+  
+  BlanketRunPreSignupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub blanketrun-${EnvironmentName}-pre-signup
+      Runtime: python3.12
+      Handler: index.handler
+      InlineCode: |
+        def handler(event, context):
+            event["response"]["autoConfirmUser"] = True
+            event["response"]["autoVerifyEmail"] = True
+            return event
+
   BlanketRunUserPool:
     Type: AWS::Cognito::UserPool
     Properties:
       UserPoolName: !Sub blanketrun-${EnvironmentName}-users
+
+      LambdaConfig:
+        PreSignUp: !GetAtt BlanketRunPreSignupFunction.Arn
+
       UsernameAttributes:
         - email
+
       AutoVerifiedAttributes:
         - email
+
       Schema:
         - Name: email
           Required: true
@@ -68,6 +87,7 @@ Resources:
         - Name: name
           Required: true
           Mutable: true
+
       Policies:
         PasswordPolicy:
           MinimumLength: 8
@@ -75,10 +95,19 @@ Resources:
           RequireLowercase: true
           RequireNumbers: true
           RequireSymbols: false
+
       AccountRecoverySetting:
         RecoveryMechanisms:
           - Name: verified_email
             Priority: 1
+
+  BlanketRunPreSignupPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt BlanketRunPreSignupFunction.Arn
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt BlanketRunUserPool.Arn
 
   BlanketRunAppClient:
     Type: AWS::Cognito::UserPoolClient

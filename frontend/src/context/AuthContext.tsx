@@ -1,3 +1,4 @@
+
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authApi } from '../api/endpoints';
 import { normalizeApiError, setOnUnauthorizedHandler, tokenStorage } from '../api/client';
@@ -10,7 +11,7 @@ interface AuthContextValue {
   clearSessionExpired: () => void;
   loginWithPassword: (email: string, password: string) => Promise<User>;
   loginWithDemo: (userId: string) => Promise<User>;
-  registerAccount: (payload: { name: string; email: string; password: string }) => Promise<string>;
+  registerAccount: (payload: { name: string; email: string; password: string }) => Promise<User>;
   confirmAccount: (payload: { email: string; code: string }) => Promise<string>;
   resendConfirmationCode: (email: string) => Promise<string>;
   requestPasswordReset: (email: string) => Promise<string>;
@@ -39,12 +40,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = useCallback(async (): Promise<User | null> => {
     const token = tokenStorage.getAccessToken();
+
     if (!token) {
       setUser(null);
       return null;
     }
+
     try {
-      // Authoritative role and scope ALWAYS come from GET /me, never from storage.
       const profile = await authApi.getMe();
       setUser(profile);
       setSessionExpired(false);
@@ -58,14 +60,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
+
     (async () => {
       if (!tokenStorage.getAccessToken()) {
         if (active) setLoading(false);
         return;
       }
+
       await refreshProfile();
+
       if (active) setLoading(false);
     })();
+
     return () => {
       active = false;
     };
@@ -73,7 +79,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginWithPassword = useCallback(async (email: string, password: string): Promise<User> => {
     const tokens = await authApi.login({ email, password });
+
     tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
+
     try {
       const profile = await authApi.getMe();
       setUser(profile);
@@ -88,20 +96,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginWithDemo = useCallback(async (userId: string): Promise<User> => {
     const res = await authApi.demoLogin(userId);
+
     tokenStorage.setTokens(res.access_token, res.refresh_token);
-    // Verify profile & role directly from /me rather than trusting cached payloads.
+
     const profile = await authApi.getMe();
     setUser(profile);
     setSessionExpired(false);
+
     return profile;
   }, []);
 
+  // Register the account and immediately sign in.
   const registerAccount = useCallback(
-    async (payload: { name: string; email: string; password: string }): Promise<string> => {
-      const res = await authApi.register(payload);
-      return res.message;
+    async (payload: { name: string; email: string; password: string }): Promise<User> => {
+      await authApi.register(payload);
+      return loginWithPassword(payload.email, payload.password);
     },
-    [],
+    [loginWithPassword],
   );
 
   const confirmAccount = useCallback(
@@ -136,7 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await authApi.logout();
       }
     } catch {
-      // Best effort: always clear client session even if server sign-out fails
+      // Always clear the client session even if server sign-out fails.
     } finally {
       tokenStorage.clear();
       setUser(null);
@@ -172,6 +183,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 // eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+
+  if (!ctx) {
+    throw new Error('useAuth must be used within AuthProvider');
+  }
+
   return ctx;
 }
